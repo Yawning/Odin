@@ -133,6 +133,10 @@ parse :: proc(der: []byte, allocator := context.allocator) -> (cert: Certificate
 			return {}, perr
 		}
 	}
+	// XXX: RFC 9881 2.
+	//
+	//   The contents of the parameters component for each algorithm
+	//   MUST be absent.
 
 	sig_bits, sberr := asn1.read_bit_string_octets(&outer)
 	if sberr != .None || asn1.done(&outer) != .None {
@@ -179,6 +183,10 @@ parse :: proc(der: []byte, allocator := context.allocator) -> (cert: Certificate
 	if cert.signature_algorithm == .RSA_PSS && !bytes.equal(tbs_sig_params, sig_params) {
 		return {}, .Malformed
 	}
+	// XXX: RFC 9881 2.
+	//
+	//   The contents of the parameters component for each algorithm
+	//   MUST be absent.
 
 	// issuer
 	issuer_start := tbs.pos
@@ -293,6 +301,12 @@ _signature_algorithm :: proc(oid: []byte) -> Signature_Algorithm {
 		return .RSA_SHA256
 	case bytes.equal(oid, _OID_SIG_ECDSA_SHA256):
 		return .ECDSA_SHA256
+	case bytes.equal(oid, _OID_MLDSA_44):
+		return .MLDSA_44
+	case bytes.equal(oid, _OID_MLDSA_65):
+		return .MLDSA_65
+	case bytes.equal(oid, _OID_MLDSA_87):
+		return .MLDSA_87
 	case bytes.equal(oid, _OID_SIG_RSA_SHA384):
 		return .RSA_SHA384
 	case bytes.equal(oid, _OID_SIG_RSA_SHA512):
@@ -468,6 +482,25 @@ _parse_spki :: proc(cert: ^Certificate, spki: ^asn1.Cursor) -> Error {
 			return .Malformed
 		}
 		cert.ec_point = key_bits
+
+	case bytes.equal(key_oid, _OID_MLDSA_44):
+		cert.public_key_algorithm = .MLDSA_44
+		if len(key_bits) != 1312 {
+			return .Malformed
+		}
+		cert.mldsa_public = key_bits
+	case bytes.equal(key_oid, _OID_MLDSA_65):
+		cert.public_key_algorithm = .MLDSA_65
+		if len(key_bits) != 1952 {
+			return .Malformed
+		}
+		cert.mldsa_public = key_bits
+	case bytes.equal(key_oid, _OID_MLDSA_87):
+		cert.public_key_algorithm = .MLDSA_87
+		if len(key_bits) != 2592 {
+			return .Malformed
+		}
+		cert.mldsa_public = key_bits
 
 	case:
 		cert.public_key_algorithm = .Unknown

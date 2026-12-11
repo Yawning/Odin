@@ -120,6 +120,11 @@ SERIAL_ZERO_DER := #load("testdata/serial_zero.der")
 // corpus — RFC 5280 section 4.2 forbids duplicate extension OIDs.
 DUP_EXTENSION_DER := #load("testdata/dup_extension.der")
 
+// The RFC 9881 Appendix C ML-DSA self-signed certificates.
+// The seed form of the private key for all certificates is
+// `000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f`.
+MLDSA_PEM := #load("testdata/rfc9881_mldsa.pem")
+
 @(test)
 test_duplicate_extension :: proc(t: ^testing.T) {
 	cert, err := x509.parse(DUP_EXTENSION_DER)

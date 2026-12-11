@@ -133,6 +133,8 @@ marshal_pkcs8 :: proc(key: Private_Key, allocator := context.allocator) -> (der:
 			),
 			allocator,
 		)
+	case .MLDSA_44, .MLDSA_65, .MLDSA_87:
+		unimplemented("crypto/x509: ML-DSA private key s11n not implemented yet")
 	case .Unknown:
 		return nil, .Unsupported_Algorithm
 	}

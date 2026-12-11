@@ -4,6 +4,7 @@ import "core:bytes"
 import "core:crypto/ecdsa"
 import "core:crypto/ed25519"
 import "core:crypto/hash"
+import "core:crypto/mldsa"
 import "core:crypto/rsa"
 import "core:net"
 import "core:slice"
@@ -194,6 +195,36 @@ verify_signature :: proc(cert: ^Certificate, issuer: ^Certificate) -> Error {
 			return .Signature_Invalid
 		}
 		if !ed25519.verify(&pub, cert.raw_tbs, cert.signature) {
+			return .Signature_Invalid
+		}
+		return .None
+
+	case .MLDSA_44, .MLDSA_65, .MLDSA_87:
+		params: mldsa.Parameters
+		#partial switch issuer.public_key_algorithm {
+		case .MLDSA_44:
+			if issuer.public_key_algorithm != .MLDSA_44 {
+				return .Unsupported_Algorithm
+			}
+			params = .ML_DSA_44
+		case .MLDSA_65:
+			if issuer.public_key_algorithm != .MLDSA_65 {
+				return .Unsupported_Algorithm
+			}
+			params = .ML_DSA_65
+		case .MLDSA_87:
+			if issuer.public_key_algorithm != .MLDSA_87 {
+				return .Unsupported_Algorithm
+			}
+			params = .ML_DSA_87
+		case:
+			return .Unsupported_Algorithm
+		}
+		pub: mldsa.Public_Key
+		if !mldsa.public_key_set_bytes(&pub, params, issuer.mldsa_public) {
+			return .Signature_Invalid
+		}
+		if !mldsa.verify(&pub, nil, cert.raw_tbs, cert.signature) {
 			return .Signature_Invalid
 		}
 		return .None

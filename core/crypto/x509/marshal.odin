@@ -278,6 +278,12 @@ _sig_alg_identifier :: proc(alg: Signature_Algorithm) -> (oid: []byte, null_para
 		return _OID_SIG_ECDSA_SHA512, false, true
 	case .Ed25519:
 		return _OID_ED25519, false, true
+	case .MLDSA_44:
+		return _OID_MLDSA_44, false, true
+	case .MLDSA_65:
+		return _OID_MLDSA_65, false, true
+	case .MLDSA_87:
+		return _OID_MLDSA_87, false, true
 	}
 	return nil, false, false
 }
@@ -375,12 +381,14 @@ marshal_certificate :: proc(tbs_der: []byte, signature_algorithm: Signature_Algo
 // Public_Key holds the subject public-key material to encode into a
 // SubjectPublicKeyInfo, mirroring the fields parse() extracts onto a
 // Certificate: rsa_n/rsa_e (unsigned magnitudes) for RSA; ec_point for
-// ECDSA (the uncompressed point 0x04||X||Y) and Ed25519 (the 32-byte key).
+// ECDSA (the uncompressed point 0x04||X||Y), Ed25519 (the 32-byte key),
+// and ML-DSA (the public key).
 Public_Key :: struct {
-	algorithm: Public_Key_Algorithm,
-	rsa_n:     []byte,
-	rsa_e:     []byte,
-	ec_point:  []byte,
+	algorithm:    Public_Key_Algorithm,
+	rsa_n:        []byte,
+	rsa_e:        []byte,
+	ec_point:     []byte,
+	mldsa_public: []byte,
 }
 
 // marshal_spki encodes `key` as a DER SubjectPublicKeyInfo, the inverse of
@@ -428,6 +436,8 @@ marshal_spki :: proc(key: Public_Key, allocator := context.allocator) -> (der: [
 			asn1.sequence({asn1.sequence({asn1.object_identifier(_OID_ED25519)}), asn1.bit_string_octets(key.ec_point)}),
 			allocator,
 		)
+	case .MLDSA_44, .MLDSA_65, .MLDSA_87:
+		unimplemented("crypto/x509: ML-DSA s11n not supported yet")
 	case .Unknown:
 		return nil, .Unsupported_Algorithm
 	}
